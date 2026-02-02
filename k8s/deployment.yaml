@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: assistant-rag-backend
+  labels:
+    app: assistant-rag
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: assistant-rag
+  template:
+    metadata:
+      labels:
+        app: assistant-rag
+    spec:
+      containers:
+      - name: assistant-rag
+        image: assistant-rag-backend:latest
+        ports:
+        - containerPort: 8000
+        env:
+        - name: POSTGRES_USER
+          value: "postgres"
+        - name: POSTGRES_PASSWORD
+          value: "postgres"
+        - name: POSTGRES_DB
+          value: "assistant_rag"
+        - name: POSTGRES_HOST
+          value: "postgres-service"
+        - name: GOOGLE_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: rag-secrets
+              key: google-api-key
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: assistant-rag-service
+spec:
+  selector:
+    app: assistant-rag
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8000
+  type: LoadBalancer
